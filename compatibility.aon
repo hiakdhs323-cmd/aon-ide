@@ -1,0 +1,169 @@
+"""1,000 independent execution cases across 20 Python language features."""
+
+from textwrap import dedent
+
+
+CASES = {
+    "assignment and integers": """
+        값 = ({a})
+        값 += {b} * 2
+        assert 값 == {sum2}
+        assert divmod(값, 2)[1] == {a} % 2
+    """,
+    "floating-point literals and operators": """
+        value = ({a} + {b}) / 2.0
+        assert value.hex() == ({sum_ab} * .5).hex()
+        assert -value + value == 0.0
+    """,
+    "Unicode identifiers and formatted strings": """
+        변수이름 = ("ㅎㅇ")
+        result = f"{{변수이름}}:{{{a} + {b}:02d}}"
+        assert result == "ㅎㅇ:{sum_ab:02d}"
+    """,
+    "list mutation and slicing": """
+        items = [{a}, 0, {b}]
+        items[1:2] = [{sum_ab}, -{a}]
+        assert items[::-1] == [{b}, -{a}, {sum_ab}, {a}]
+    """,
+    "dictionaries and unpacking": """
+        left = {{"x": {a}, "y": 0}}
+        both = {{**left, "y": {b}}}
+        assert list(both.items()) == [("x", {a}), ("y", {b})]
+    """,
+    "tuples and starred assignment": """
+        first, *middle, last = ({a}, {sum_ab}, -{b}, {b})
+        assert (first, middle, last) == ({a}, [{sum_ab}, -{b}], {b})
+    """,
+    "for, range, continue and else": """
+        values = []
+        for i in range({a}, {sum_ab}):
+            if i == {a}:
+                continue
+            values.append(i)
+        else:
+            values.append({sum_ab})
+        assert len(values) == {b} and values[-1] == {sum_ab}
+    """,
+    "while, break and else": """
+        n = {a}
+        while n <= {sum_ab}:
+            if n == {sum_ab}:
+                break
+            n += 1
+        else:
+            raise AssertionError("should have stopped with break")
+        assert n == {sum_ab}
+    """,
+    "list and dict comprehensions": """
+        result = [i + j for i in range({a}) for j in range({b}) if i == 0]
+        lookup = {{n: n * 2 for n in result}}
+        assert len(lookup) == {b}
+        assert lookup[{b} - 1] == ({b} - 1) * 2
+    """,
+    "sets and set operators": """
+        a, b = {a}, {b}
+        result = {{a, a + b}} - {{a + b}}
+        assert result == {{a}} and a + b not in result
+    """,
+    "parameters and keyword calls": """
+        def add(a, /, *, b):
+            return a + b
+        assert add({a}, b={b}) == {sum_ab}
+    """,
+    "closures and nonlocal": """
+        def outer(start):
+            count = start
+            def update(delta):
+                nonlocal count
+                count += delta
+                return count
+            return update
+        update = outer({a})
+        assert update({b}) == {sum_ab}
+        assert update(0) == {sum_ab}
+    """,
+    "class inheritance and super": """
+        class Base:
+            def value(self):
+                return {a}
+        class Child(Base):
+            def value(self):
+                return super().value() + {b}
+        assert Child().value() == {sum_ab}
+    """,
+    "generators and yield from": """
+        def generate():
+            yield {a}
+            yield from ({sum_ab}, {b})
+        assert tuple(generate()) == ({a}, {sum_ab}, {b})
+    """,
+    "exceptions and finally": """
+        found = []
+        try:
+            raise ValueError({a})
+        except ValueError as error:
+            found.append(error.args[0])
+        finally:
+            found.append({b})
+        assert found == [{a}, {b}]
+    """,
+    "structural pattern matching and guards": """
+        match {{"items": [{a}, {b}]}}:
+            case {{"items": [left, right]}} if left + right == {sum_ab}:
+                result = (left, right)
+            case _:
+                raise AssertionError("pattern did not match")
+        assert result == ({a}, {b})
+    """,
+    "async def and await": """
+        async def first():
+            return {a}
+        async def both():
+            return await first() + {b}
+        try:
+            both().send(None)
+        except StopIteration as result:
+            assert result.value == {sum_ab}
+        else:
+            raise AssertionError("coroutine did not finish")
+    """,
+    "decorators and annotations": """
+        def increase(fn):
+            return lambda n: fn(n) + {b}
+        @increase
+        def f(n: int) -> int:
+            return n
+        assert f({a}) == {sum_ab}
+    """,
+    "context managers and as": """
+        from contextlib import contextmanager
+        items = []
+        @contextmanager
+        def opened(value):
+            try:
+                yield value
+            finally:
+                items.append({b})
+        with opened({a}) as resource:
+            items.append(resource)
+        assert items == [{a}, {b}]
+    """,
+    "module imports and aliases": """
+        import math as arithmetic
+        from operator import add as plus
+        assert plus({a}, {b}) == {sum_ab}
+        assert arithmetic.isqrt(({sum_ab}) ** 2) == {sum_ab}
+    """,
+}
+
+passes = 0
+for label, template in CASES.items():
+    for a in range(1, 6):
+        for b in range(1, 11):
+            name = f"<aon: {label} {a}/{b}>"
+            code = dedent(template).format(a=a, b=b, sum_ab=a + b, sum2=a + 2 * b)
+            exec(compile(code, name, "exec"), {"__name__": "__aon_case__"})
+            passes += 1
+    print(f"PASS  {label} · 50/50")
+
+print(f"\nPASS  {passes:,}/1,000 · {len(CASES)} feature groups")

@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="아온 프로젝트를 편집하고 터미널에서 실행하는 파이썬 호환 개발 환경">
+<title>아온 코드 스튜디오</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.min.css">
+<style>
+  :root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;--bg:#151520;--rail:#191826;--side:#201e2c;--surface:#211f2d;--line:#353243;--text:#f0edf8;--muted:#b5afc7;--accent:#bdabff;--mint:#a5e9cd;background:var(--bg);color:var(--text)}
+  *{box-sizing:border-box} body{margin:0} button,input,textarea{font:inherit;color:inherit} button{cursor:pointer} button:disabled{opacity:.46;cursor:default}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:-2px} h1,h2,p{margin:0} [hidden]{display:none!important}
+  .ide{display:grid;grid-template-rows:45px minmax(0,1fr) 28px;min-height:100dvh;height:100dvh}
+  .titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:#242033;border-bottom:1px solid var(--line)}
+  .identity{display:flex;align-items:center;gap:9px;min-width:0}.mark{height:26px;width:26px;border-radius:8px;display:grid;place-items:center;color:#251c3b;background:#c1afff;font-weight:850}.identity h1{font-size:.94rem;white-space:nowrap}
+  .actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.button,.primary{border:1px solid #50475f;background:#302a3e;border-radius:6px;min-height:30px;padding:4px 9px;font-weight:650;font-size:.87rem}.primary{color:#151d19;background:var(--mint);border-color:var(--mint)}.button:hover:not(:disabled){background:#41364e}.primary:hover:not(:disabled){background:#c7f6e2}
+  .workspace{min-width:0;min-height:0;display:grid;grid-template-columns:48px 234px minmax(0,1fr)}
+  .rail{background:var(--rail);border-right:1px solid var(--line);padding-top:8px}.rail button{display:block;width:100%;height:44px;border:0;border-left:3px solid transparent;background:none;color:var(--muted);font:1.25rem/1 system-ui,sans-serif}.rail button[aria-pressed="true"]{border-left-color:var(--accent);background:#302943;color:var(--text)}.rail button:hover{color:var(--text)}
+  .sidebar{background:var(--side);border-right:1px solid var(--line);min-width:0;overflow:auto}.side-head{display:flex;align-items:center;justify-content:space-between;min-height:37px;padding:5px 12px}.side-head h2{font-size:.88rem}.tree-heading{padding:6px 10px;font-weight:750;background:#292437;border-top:1px solid var(--line);overflow-wrap:anywhere}.tree-items{padding:4px 0 10px}.tree-item{display:block;width:100%;padding:6px 10px 6px 19px;text-align:left;border:0;background:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-item:hover,.tree-item[aria-current="true"]{background:#3b3151}.tree-item .file-icon,.tab .file-icon{color:var(--accent);margin-right:7px;font:700 .87rem ui-monospace,Consolas,monospace}
+  #new-form{padding:8px 10px}.side-body{padding:10px 12px}.side-body p,.side-body label{color:var(--muted);margin-bottom:9px}.side-body input,#new-name{width:100%;min-width:0;border:1px solid #645775;background:#15131e;padding:7px 8px;border-radius:5px}#new-error{color:#ffb5c0;margin-top:5px;font-size:.82rem}
+  .main-view{min-height:0;min-width:0;display:grid;grid-template-rows:38px 29px minmax(90px,1fr) minmax(155px,clamp(190px,30vh,270px))}
+  .tabs{display:flex;gap:1px;background:#201b2b;overflow:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);min-width:0}.tab{display:flex;flex:0 0 auto;align-items:center;max-width:230px;border-top:2px solid transparent;border-right:1px solid #353041;background:#252031}.tab.active{border-top-color:var(--accent);background:#171521}.tab>button{border:0;background:none;padding:5px 8px;color:var(--muted)}.tab>.tab-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tab.active>.tab-name{color:var(--text)}.tab>.tab-close{font-size:1.05rem}.tab>button:hover{background:#433651}
+  .path{display:flex;align-items:center;gap:8px;min-width:0;padding:0 13px;background:#171521;color:var(--muted);overflow:hidden;white-space:nowrap}.path span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .editor-area{min-height:0;min-width:0;background:#171521}.CodeMirror,#source{height:100%;width:100%;font:14px/1.65 ui-monospace,Consolas,monospace;color:#f1edf9;background:#171521}.CodeMirror pre.CodeMirror-line,.CodeMirror pre.CodeMirror-line-like{padding:0 11px}.CodeMirror-gutters{background:#171521;border-right:1px solid #2a2536}.CodeMirror-linenumber{color:#9b92ae;padding-right:9px}.CodeMirror-cursor{border-left-color:#f6edff}.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#514069}.CodeMirror-lines{padding:9px 0}#source{display:block;border:0;padding:11px;resize:none}
+  .cm-s-default .cm-keyword{color:#d5a7ff}.cm-s-default .cm-string{color:#a8dfb6}.cm-s-default .cm-number{color:#ffc98c}.cm-s-default .cm-comment{color:#aaa1b7}.cm-s-default .cm-builtin,.cm-s-default .cm-def{color:#a9c3ff}.cm-s-default .cm-operator,.cm-s-default .cm-variable,.cm-s-default .cm-property{color:#e4d9f6}.cm-s-default .cm-error{color:#ffb5c0}
+  .terminal{display:grid;min-height:0;grid-template-rows:36px minmax(35px,1fr) auto;background:#14131e;border-top:1px solid #554864}.terminal-head{display:flex;justify-content:space-between;align-items:center;padding:0 10px;gap:8px;background:#201b2c}.terminal-head h2{font-size:.86rem;border-bottom:2px solid var(--accent);height:100%;display:flex;align-items:center}.terminal-head button{min-height:25px;padding:2px 7px;font-size:.81rem}
+  #console{margin:0;min-height:0;overflow:auto;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,Consolas,monospace;color:#ebe5f1}.service{color:#b6a8d4}.err{color:#ffb3c7}.echo{color:#a5e9cd}
+  #terminal-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;padding:6px 10px 8px;border-top:1px solid #2c263b}.terminal-line{display:flex;gap:7px;align-items:center;min-width:0;padding:0 8px;background:#221c30;border:1px solid #544768;border-radius:6px}.terminal-line>span{color:var(--mint);font-weight:800}.terminal-line input{width:100%;min-width:0;background:none;border:0;padding:6px 0;font:13px ui-monospace,Consolas,monospace}.terminal-line input:disabled{opacity:.65}.terminal-line:focus-within{border-color:var(--accent)}
+  .statusbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 10px;min-width:0;background:#302646;border-top:1px solid #564475;color:#fff;font-size:.82rem}.statusbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(max-width:800px){.workspace{grid-template-columns:39px 177px minmax(0,1fr)}.titlebar{padding:0 8px}}
+  @media(max-width:580px){.ide{grid-template-rows:auto minmax(0,1fr) 26px}.titlebar{padding:5px 7px;flex-wrap:wrap}.workspace{grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.rail{grid-column:1;grid-row:1/3}.sidebar{grid-column:2;border:none;max-height:152px;border-bottom:1px solid var(--line)}.main-view{grid-column:2;grid-template-rows:35px 25px minmax(88px,1fr) minmax(136px,31vh)}.side-head{min-height:26px}.tree-heading{padding:3px 9px}}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/mode/python/python.min.js"></script>
+</head>
+<body>
+<div class="ide">
+  <header class="titlebar">
+    <div class="identity"><span class="mark" aria-hidden="true">A</span><h1>아온 코드 스튜디오</h1></div>
+    <div class="actions">
+      <button type="button" class="button" id="open">파일 열기</button><button type="button" class="button" id="save">저장</button>
+      <button type="button" class="primary" id="run" aria-keyshortcuts="Control+Enter Meta+Enter">▶ 실행</button><button type="button" class="button" id="stop" disabled>중지</button>
+      <input type="file" id="file" accept=".aon,.py,text/plain" multiple hidden>
+    </div>
+  </header>
+  <div class="workspace">
+    <nav class="rail" aria-label="작업 영역">
+      <button type="button" data-panel="explorer" aria-label="파일 탐색기" aria-pressed="true" title="파일 탐색기">▤</button>
+      <button type="button" data-panel="examples" aria-label="예제" aria-pressed="false" title="예제">⌘</button>
+      <button type="button" data-panel="dependencies" aria-label="패키지" aria-pressed="false" title="패키지">◫</button>
+    </nav>
+    <aside class="sidebar" aria-label="사이드바">
+      <section data-section="explorer">
+        <div class="side-head"><h2>파일 탐색기</h2><button type="button" class="button" id="new-file" title="새 파일">＋ 새 파일</button></div>
+        <div class="tree-heading">⌄ 아온 프로젝트</div>
+        <form id="new-form" hidden><input id="new-name" aria-label="새 아온 파일 이름" placeholder="main.aon"><p id="new-error" role="status"></p></form>
+        <div class="tree-items" id="file-tree"></div>
+      </section>
+      <section data-section="examples" hidden>
+        <div class="side-head"><h2>아온 예제</h2></div>
+        <div class="tree-items">
+          <button type="button" class="tree-item" data-example="hello">첫 아온 코드</button>
+          <button type="button" class="tree-item" data-example="input">대화형 입력</button>
+          <button type="button" class="tree-item" data-example="patterns">함수와 패턴 매칭</button>
+          <button type="button" class="tree-item" data-example="numpy">NumPy</button>
+          <button type="button" class="tree-item" data-example="package">PyPI 패키지</button>
+          <button type="button" class="tree-item" id="compatibility">호환성 테스트 1,000개</button>
+        </div>
+      </section>
+      <section data-section="dependencies" hidden>
+        <div class="side-head"><h2>외부 패키지</h2></div>
+        <div class="side-body"><label for="packages">이 파일에 필요한 패키지</label><p>패키지 이름을 쉼표로 구분하면 다음 실행 때 설치해요.</p><input id="packages" placeholder="humanize, packaging==25.0" spellcheck="false"></div>
+      </section>
+    </aside>
+    <main class="main-view" aria-label="코드와 터미널">
+      <nav class="tabs" id="file-tabs" aria-label="열린 파일"></nav>
+      <div class="path"><span>아온 프로젝트</span><span aria-hidden="true">›</span><span id="filename">hello.aon</span></div>
+      <div class="editor-area"><textarea id="source" aria-label="아온 코드" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
+      <section class="terminal" aria-labelledby="terminal-title">
+        <div class="terminal-head"><h2 id="terminal-title">터미널</h2><button type="button" class="button" id="clear">지우기</button></div>
+        <pre id="console" role="log" aria-label="터미널 출력"></pre>
+        <form id="terminal-form">
+          <label class="terminal-line"><span aria-hidden="true">›</span><input id="terminal-input" aria-label="터미널 입력" placeholder="프로그램이 입력을 요청하면 여기에 입력하세요" autocomplete="off" disabled></label>
+          <button type="submit" class="button" id="send-input" disabled>보내기</button><button type="button" class="button" id="send-eof" title="입력 종료 (Ctrl+D)" disabled>EOF</button>
+        </form>
+      </section>
+    </main>
+  </div>
+  <footer class="statusbar"><span role="status" id="status">아온 프로젝트 준비</span><span id="position">줄 1, 열 1 · 공백 4 · UTF-8</span></footer>
+</div>
+<script type="text/plain" id="aon-worker">
+"use strict";
+
+const indexURL = "https://cdn.jsdelivr.net/pyodide/v0.29.4/full/";
+let runtime;
+let session;
+const installed = new Set();
+const supportsInput = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+
+const program = `
+import importlib.machinery as machinery
+import io
+import json
+import os
+import sys
+from types import ModuleType
+from aon_terminal import requestLine
+from pyodide.ffi import run_sync
+
+class TerminalInput(io.TextIOBase):
+    def __init__(self):
+        self.buffered = ''
+        self.eof = False
+
+    def readable(self):
+        return True
+
+    @property
+    def encoding(self):
+        return 'utf-8'
+
+    def readline(self, size=-1):
+        if size == 0:
+            return ''
+        if not self.buffered and not self.eof:
+            sys.stdout.flush()
+            sys.stderr.flush()
+            packet = json.loads(run_sync(requestLine()))
+            self.eof = packet['eof']
+            if not self.eof:
+                self.buffered = packet['value'] + '\\n'
+        result = self.buffered if size < 0 else self.buffered[:size]
+        self.buffered = self.buffered[len(result):]
+        return result
+
+    def read(self, size=-1):
+        parts = []
+        while size != 0:
+            part = self.readline(size)
+            if not part:
+                break
+            parts.append(part)
+            if size > 0:
+                size -= len(part)
+        return ''.join(parts)
+
+root = os.path.dirname(filename)
+loader = machinery.FileFinder.path_hook(
+    (machinery.ExtensionFileLoader, machinery.EXTENSION_SUFFIXES),
+    (machinery.SourceFileLoader, [*machinery.SOURCE_SUFFIXES, '.aon']),
+    (machinery.SourcelessFileLoader, machinery.BYTECODE_SUFFIXES),
+)
+script = ModuleType('__main__')
+script.__file__ = filename
+script.__package__ = None
+previous_main = sys.modules.get('__main__')
+previous_argv, previous_path, previous_stdin = sys.argv, sys.path[:], sys.stdin
+previous_bytecode = sys.dont_write_bytecode
+previous_directory = os.getcwd()
+sys.path_hooks.insert(0, loader)
+sys.path.insert(0, root)
+sys.stdin = TerminalInput()
+sys.argv = [filename]
+sys.modules['__main__'] = script
+sys.dont_write_bytecode = True
+os.chdir(root)
+try:
+    exec(compile(source, filename, 'exec', dont_inherit=True), script.__dict__)
+except SystemExit as stop:
+    if stop.code not in (0, None):
+        raise
+finally:
+    os.chdir(previous_directory)
+    sys.argv, sys.path[:], sys.stdin = previous_argv, previous_path, previous_stdin
+    sys.dont_write_bytecode = previous_bytecode
+    if loader in sys.path_hooks:
+        sys.path_hooks.remove(loader)
+    sys.path_importer_cache.pop(root, None)
+    for name, module in tuple(sys.modules.items()):
+        path = getattr(module, '__file__', None)
+        if isinstance(path, str) and name != '__main__' and path.startswith(root + '/'):
+            sys.modules.pop(name, None)
+    if previous_main is None:
+        sys.modules.pop('__main__', None)
+    else:
+        sys.modules['__main__'] = previous_main
+    sys.stdout.flush()
+    sys.stderr.flush()
+`;
+
+function requestLine() {
+  if (!supportsInput) throw new Error("이 브라우저는 대화형 파이썬 입력을 지원하지 않아요. 최신 Chromium 브라우저나 PC 실행기를 사용하세요.");
+  return new Promise(resolve => {
+    session.receiveInput = resolve;
+    session.send("input");
+  });
+}
+
+self.onmessage = async ({ data }) => {
+  if (data.type === "input") {
+    if (data.id !== session?.id || !session.receiveInput) return;
+    const receive = session.receiveInput;
+    session.receiveInput = null;
+    receive(JSON.stringify({ value: data.value, eof: data.eof }));
+    return;
+  }
+  if (data.type !== "run" || session) return;
+  const { id, source, filename, packages, files } = data;
+  const send = (type, text = "") => self.postMessage({ id, type, text });
+  session = { id, send, receiveInput: null };
+  const root = `/tmp/aon-${id}`;
+  const paths = [];
+  let characters = 0;
+  const stdout = new TextDecoder();
+  const stderr = new TextDecoder();
+
+  function output(type, text) {
+    if (!text || characters >= 100_000) return;
+    send(type, text.slice(0, 100_000 - characters));
+    characters += text.length;
+    if (characters >= 100_000) send("info", "\n터미널 출력 한도에 도달했어요.\n");
+  }
+  const stream = (type, decoder) => ({
+    write(bytes) { output(type, decoder.decode(bytes, { stream: true })); return bytes.length; },
+    isatty: true
+  });
+
+  try {
+    if (!runtime) {
+      send("phase", "파이썬 엔진 시작 중…");
+      importScripts(indexURL + "pyodide.js");
+      runtime = await loadPyodide({ indexURL });
+      runtime.registerJsModule("aon_terminal", { requestLine });
+      send("version", runtime.runPython("import sys; sys.version.split()[0]"));
+    }
+    const missing = packages.filter(name => !installed.has(name));
+    if (missing.length) {
+      send("phase", `패키지 설치 중 · ${missing.join(", ")}`);
+      await runtime.loadPackage("micropip", { messageCallback: () => {}, errorCallback: message => output("err", message + "\n") });
+      const installer = runtime.pyimport("micropip");
+      try {
+        for (const name of missing) {
+          await installer.install(name);
+          installed.add(name);
+        }
+      } finally { installer.destroy(); }
+    }
+    await runtime.loadPackagesFromImports(source, { messageCallback: () => {}, errorCallback: message => output("err", message + "\n") });
+    runtime.FS.mkdir(root);
+    for (const [name, text] of files) {
+      if (name.includes("/") || name.includes("\\") || !/\.(aon|py)$/i.test(name)) throw new Error("잘못된 파일 이름이에요.");
+      const local = `${root}/${name}`;
+      runtime.FS.writeFile(local, text);
+      paths.push(local);
+    }
+    runtime.setStdout(stream("out", stdout));
+    runtime.setStderr(stream("err", stderr));
+    send("phase", "실행 중…");
+    const globals = runtime.runPython("dict()");
+    try {
+      globals.set("source", source);
+      globals.set("filename", `${root}/${filename}`);
+      await runtime.runPythonAsync(program, { globals });
+    } finally { globals.destroy(); }
+    output("out", stdout.decode());
+    output("err", stderr.decode());
+    send("done");
+  } catch (error) {
+    const detail = String(error.message || error).trim();
+    const pythonStart = detail.indexOf("Traceback (most recent call last):");
+    send("failed", (pythonStart >= 0 ? detail.slice(pythonStart) : detail).slice(-16_000).replaceAll(root + "/", ""));
+  } finally {
+    for (const file of paths) { try { runtime.FS.unlink(file); } catch {} }
+    try { runtime?.FS.rmdir(root); } catch {}
+    session = null;
+  }
+};
+</script>
+<script type="text/plain" id="aon-compatibility">
+"""1,000 independent execution cases across 20 Python language features."""
+
+from textwrap import dedent
+
+
+CASES = {
+    "assignment and integers": """
+        값 = ({a})
+        값 += {b} * 2
+        assert 값 == {sum2}
+        assert divmod(값, 2)[1] == {a} % 2
+    """,
+    "floating-point literals and operators": """
+        value = ({a} + {b}) / 2.0
+        assert value.hex() == ({sum_ab} * .5).hex()
+        assert -value + value == 0.0
+    """,
+    "Unicode identifiers and formatted strings": """
+        변수이름 = ("ㅎㅇ")
+        result = f"{{변수이름}}:{{{a} + {b}:02d}}"
+        assert result == "ㅎㅇ:{sum_ab:02d}"
+    """,
+    "list mutation and slicing": """
+        items = [{a}, 0, {b}]
+        items[1:2] = [{sum_ab}, -{a}]
+        assert items[::-1] == [{b}, -{a}, {sum_ab}, {a}]
+    """,
+    "dictionaries and unpacking": """
+        left = {{"x": {a}, "y": 0}}
+        both = {{**left, "y": {b}}}
+        assert list(both.items()) == [("x", {a}), ("y", {b})]
+    """,
+    "tuples and starred assignment": """
+        first, *middle, last = ({a}, {sum_ab}, -{b}, {b})
+        assert (first, middle, last) == ({a}, [{sum_ab}, -{b}], {b})
+    """,
+    "for, range, continue and else": """
+        values = []
+        for i in range({a}, {sum_ab}):
+            if i == {a}:
+                continue
+            values.append(i)
+        else:
+            values.append({sum_ab})
+        assert len(values) == {b} and values[-1] == {sum_ab}
+    """,
+    "while, break and else": """
+        n = {a}
+        while n <= {sum_ab}:
+            if n == {sum_ab}:
+                break
+            n += 1
+        else:
+            raise AssertionError("should have stopped with break")
+        assert n == {sum_ab}
+    """,
+    "list and dict comprehensions": """
+        result = [i + j for i in range({a}) for j in range({b}) if i == 0]
+        lookup = {{n: n * 2 for n in result}}
+        assert len(lookup) == {b}
+        assert lookup[{b} - 1] == ({b} - 1) * 2
+    """,
+    "sets and set operators": """
+        a, b = {a}, {b}
+        result = {{a, a + b}} - {{a + b}}
+        assert result == {{a}} and a + b not in result
+    """,
+    "parameters and keyword calls": """
+        def add(a, /, *, b):
+            return a + b
+        assert add({a}, b={b}) == {sum_ab}
+    """,
+    "closures and nonlocal": """
+        def outer(start):
+            count = start
+            def update(delta):
+                nonlocal count
+                count += delta
+                return count
+            return update
+        update = outer({a})
+        assert update({b}) == {sum_ab}
+        assert update(0) == {sum_ab}
+    """,
+    "class inheritance and super": """
+        class Base:
+            def value(self):
+                return {a}
+        class Child(Base):
+            def value(self):
+                return super().value() + {b}
+        assert Child().value() == {sum_ab}
+    """,
+    "generators and yield from": """
+        def generate():
+            yield {a}
+            yield from ({sum_ab}, {b})
+        assert tuple(generate()) == ({a}, {sum_ab}, {b})
+    """,
+    "exceptions and finally": """
+        found = []
+        try:
+            raise ValueError({a})
+        except ValueError as error:
+            found.append(error.args[0])
+        finally:
+            found.append({b})
+        assert found == [{a}, {b}]
+    """,
+    "structural pattern matching and guards": """
+        match {{"items": [{a}, {b}]}}:
+            case {{"items": [left, right]}} if left + right == {sum_ab}:
+                result = (left, right)
+            case _:
+                raise AssertionError("pattern did not match")
+        assert result == ({a}, {b})
+    """,
+    "async def and await": """
+        async def first():
+            return {a}
+        async def both():
+            return await first() + {b}
+        try:
+            both().send(None)
+        except StopIteration as result:
+            assert result.value == {sum_ab}
+        else:
+            raise AssertionError("coroutine did not finish")
+    """,
+    "decorators and annotations": """
+        def increase(fn):
+            return lambda n: fn(n) + {b}
+        @increase
+        def f(n: int) -> int:
+            return n
+        assert f({a}) == {sum_ab}
+    """,
+    "context managers and as": """
+        from contextlib import contextmanager
+        items = []
+        @contextmanager
+        def opened(value):
+            try:
+                yield value
+            finally:
+                items.append({b})
+        with opened({a}) as resource:
+            items.append(resource)
+        assert items == [{a}, {b}]
+    """,
+    "module imports and aliases": """
+        import math as arithmetic
+        from operator import add as plus
+        assert plus({a}, {b}) == {sum_ab}
+        assert arithmetic.isqrt(({sum_ab}) ** 2) == {sum_ab}
+    """,
+}
+
+passes = 0
+for label, template in CASES.items():
+    for a in range(1, 6):
+        for b in range(1, 11):
+            name = f"<aon: {label} {a}/{b}>"
+            code = dedent(template).format(a=a, b=b, sum_ab=a + b, sum2=a + 2 * b)
+            exec(compile(code, name, "exec"), {"__name__": "__aon_case__"})
+            passes += 1
+    print(f"PASS  {label} · 50/50")
+
+print(f"\nPASS  {passes:,}/1,000 · {len(CASES)} feature groups")
+</script>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const textarea = byId("source");
+const runButton = byId("run");
+const stopButton = byId("stop");
+const consoleView = byId("console");
+const terminalInput = byId("terminal-input");
+const packageInput = byId("packages");
+const storageKey = "aon.terminal-ide.workspace.v1";
+const filePattern = /^[\p{L}\p{N}_][\p{L}\p{N}_. -]{0,95}\.(aon|py)$/iu;
+const examples = {
+  hello: ["hello.aon", '변수이름 = ("ㅎㅇ")\n\nfor i in range(10):\n    print(변수이름)\n'],
+  input: ["input.aon", '이름 = input("이름을 입력하세요: ")\n횟수 = int(input("몇 번 인사할까요? "))\n\nfor i in range(횟수):\n    print(f"{i + 1}. 안녕, {이름}!")\n'],
+  patterns: ["patterns.aon", 'def 등급(점수):\n    match 점수:\n        case n if n >= 90:\n            return "A"\n        case n if n >= 80:\n            return "B"\n        case _:\n            return "C"\n\nfor 점수 in [95, 84, 72]:\n    print(f"{점수}점 → {등급(점수)}")\n'],
+  numpy: ["numpy-demo.aon", 'import numpy as np\n\n점수 = np.array([70, 85, 95])\nprint("평균:", 점수.mean())\nprint("제곱:", 점수 ** 2)\n'],
+  package: ["package.aon", 'from humanize import intcomma\n\nprint(intcomma(1234567890))\n', "humanize==4.12.3"]
+};
+
+const files = new Map();
+let tabs = [];
+let activeName = "";
+let editor, worker, workerURL, runTimer, draftTimer;
+let changingFile = false;
+let runId = 0;
+let activeRun = 0;
+let waiting = false;
+let version = "";
+
+function status(text) { byId("status").textContent = version ? `${text} · Python ${version}` : text; }
+function addOutput(text, type = "") {
+  const entry = document.createElement("span");
+  entry.className = type;
+  entry.textContent = text;
+  consoleView.append(entry);
+  if (consoleView.childNodes.length > 2500) consoleView.firstChild.remove();
+  consoleView.scrollTop = consoleView.scrollHeight;
+}
+function editPosition() {
+  const cursor = editor ? editor.getCursor() : { line: 0, ch: 0 };
+  byId("position").textContent = `줄 ${cursor.line + 1}, 열 ${cursor.ch + 1} · 공백 4 · UTF-8`;
+}
+function captureFile() {
+  const file = files.get(activeName);
+  if (!file) return;
+  file.source = editor ? editor.getValue() : textarea.value;
+  file.packages = packageInput.value;
+}
+function persist() {
+  clearTimeout(draftTimer);
+  captureFile();
+  const entries = [...files].map(([name, { source, packages }]) => [name, { source, packages }]);
+  try { localStorage.setItem(storageKey, JSON.stringify({ files: entries, tabs, activeName })); }
+  catch { /* Files can still be downloaded when browser storage is unavailable. */ }
+}
+function queuePersist() { clearTimeout(draftTimer); draftTimer = setTimeout(persist, 250); }
+function restore() {
+  try {
+    const state = JSON.parse(localStorage.getItem(storageKey));
+    if (!state || !Array.isArray(state.files) || !Array.isArray(state.tabs)) return;
+    for (const pair of state.files.slice(0, 32)) {
+      if (!Array.isArray(pair)) continue;
+      const [name, file] = pair;
+      if (typeof name === "string" && filePattern.test(name) && typeof file?.source === "string" && typeof file.packages === "string") files.set(name, file);
+    }
+    tabs = [...new Set(state.tabs.filter(name => files.has(name)))];
+    return tabs.includes(state.activeName) ? state.activeName : tabs[0];
+  } catch { return undefined; }
+}
+function button(text, className, click) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = className;
+  node.textContent = text;
+  node.addEventListener("click", click);
+  return node;
+}
+function nameWithIcon(node, name) {
+  const icon = document.createElement("span");
+  icon.className = "file-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = name.toLowerCase().endsWith(".py") ? "Py" : "A";
+  node.replaceChildren(icon, document.createTextNode(name));
+}
+function renderFiles() {
+  const tree = byId("file-tree");
+  const tabList = byId("file-tabs");
+  tree.replaceChildren();
+  tabList.replaceChildren();
+  for (const name of files.keys()) {
+    const item = button(name, "tree-item", () => activate(name));
+    nameWithIcon(item, name);
+    item.title = name;
+    if (name === activeName) item.setAttribute("aria-current", "true");
+    tree.append(item);
+  }
+  for (const name of tabs) {
+    const cell = document.createElement("div");
+    cell.className = "tab" + (name === activeName ? " active" : "");
+    const tab = button(name, "tab-name", () => activate(name));
+    nameWithIcon(tab, name);
+    if (name === activeName) tab.setAttribute("aria-current", "true");
+    tab.title = name;
+    const close = button("×", "tab-close", () => closeTab(name));
+    close.setAttribute("aria-label", `${name} 탭 닫기`);
+    cell.append(tab, close);
+    tabList.append(cell);
+  }
+  runButton.disabled = !activeName || !!activeRun;
+  byId("save").disabled = !activeName;
+}
+function activate(name) {
+  if (name === activeName) return;
+  captureFile();
+  changingFile = true;
+  activeName = name;
+  if (name && !tabs.includes(name)) tabs.push(name);
+  const file = files.get(name);
+  byId("filename").textContent = name || "열린 파일 없음";
+  packageInput.value = file?.packages || "";
+  packageInput.disabled = !file;
+  if (editor) {
+    editor.swapDoc(file ? (file.doc ??= new CodeMirror.Doc(file.source, { name: "python", version: 3 })) : new CodeMirror.Doc("", "python"));
+    editor.setOption("readOnly", !file);
+  } else {
+    textarea.value = file?.source ?? "";
+    textarea.disabled = !file;
+  }
+  renderFiles();
+  editPosition();
+  changingFile = false;
+  queuePersist();
+}
+function closeTab(name) {
+  const index = tabs.indexOf(name);
+  tabs = tabs.filter(tab => tab !== name);
+  if (name === activeName) activate(tabs[Math.min(index, tabs.length - 1)] ?? "");
+  else { renderFiles(); queuePersist(); }
+}
+function showPanel(name) {
+  for (const control of document.querySelectorAll("[data-panel]")) control.setAttribute("aria-pressed", String(control.dataset.panel === name));
+  for (const section of document.querySelectorAll("[data-section]")) section.hidden = section.dataset.section !== name;
+}
+function addFile(name, source, packages = "") {
+  if (!files.has(name)) {
+    if (files.size >= 32) { status("프로젝트에는 파일을 최대 32개까지 둘 수 있어요."); return false; }
+    files.set(name, { source, packages });
+  }
+  activate(name);
+  return true;
+}
+function loadExample(key) { return addFile(...examples[key]); }
+
+function setTerminalInput(enabled) {
+  waiting = enabled;
+  terminalInput.disabled = byId("send-input").disabled = byId("send-eof").disabled = !enabled;
+  terminalInput.placeholder = enabled ? "입력한 뒤 Enter" : "프로그램이 입력을 요청하면 여기에 입력하세요";
+  if (enabled) terminalInput.focus();
+  else terminalInput.value = "";
+}
+function armTimer() {
+  clearTimeout(runTimer);
+  runTimer = setTimeout(() => stop("120초를 초과해 실행을 중지했어요."), 120_000);
+}
+function terminateWorker() {
+  if (worker) worker.terminate();
+  if (workerURL) URL.revokeObjectURL(workerURL);
+  worker = workerURL = undefined;
+}
+function finish(text) {
+  activeRun = 0;
+  clearTimeout(runTimer);
+  setTerminalInput(false);
+  runButton.disabled = !activeName;
+  stopButton.disabled = true;
+  status(text);
+}
+function stop(text = "실행을 중지했어요.") {
+  if (!activeRun) return;
+  terminateWorker();
+  addOutput(`\n${text}\n`, "service");
+  finish("중지됨");
+}
+function submitInput(eof) {
+  if (!waiting || !activeRun) return;
+  const value = terminalInput.value;
+  if (value.length > 8000) { status("한 줄은 8,000자까지 입력할 수 있어요."); return; }
+  addOutput(eof ? "^D\n" : value + "\n", "echo");
+  setTerminalInput(false);
+  status("실행 중…");
+  armTimer();
+  worker.postMessage({ type: "input", id: activeRun, value, eof });
+}
+function startWorker() {
+  workerURL = URL.createObjectURL(new Blob([byId("aon-worker").textContent], { type: "text/javascript" }));
+  try { worker = new Worker(workerURL); }
+  catch (error) { terminateWorker(); throw error; }
+  worker.onmessage = ({ data }) => {
+    if (data.id !== activeRun) return;
+    switch (data.type) {
+      case "phase": status(data.text); break;
+      case "version": version = data.text; break;
+      case "out": addOutput(data.text); break;
+      case "err": addOutput(data.text, "err"); break;
+      case "info": addOutput(data.text, "service"); break;
+      case "input": clearTimeout(runTimer); status("터미널 입력 대기 중"); setTerminalInput(true); break;
+      case "failed": addOutput(data.text + "\n", "err"); finish("실행 오류"); break;
+      case "done": finish("실행 완료"); break;
+    }
+  };
+  worker.onerror = event => {
+    event.preventDefault();
+    addOutput((event.message || "브라우저 실행기를 시작하지 못했어요.") + "\n", "err");
+    terminateWorker();
+    finish("실행 오류");
+  };
+}
+function execute() {
+  if (activeRun || !activeName) return;
+  captureFile();
+  const { source, packages: requirements } = files.get(activeName);
+  const packages = [...new Set(requirements.split(/[,\n]/).map(name => name.trim()).filter(Boolean))];
+  const workspace = [...files].map(([name, file]) => [name, file.source]);
+  consoleView.textContent = "";
+  if (source.length > 200_000 || workspace.reduce((size, [, text]) => size + text.length, 0) > 750_000 || packages.length > 8 || packages.some(name => !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,89}(?:==[A-Za-z0-9][A-Za-z0-9.+_-]{0,49})?$/.test(name))) {
+    addOutput("파일 20만 자, 프로젝트 75만 자까지 실행할 수 있어요. 패키지는 이름 또는 이름==버전 형식으로 최대 8개를 입력하세요.\n", "err");
+    status("입력을 확인하세요");
+    return;
+  }
+  activeRun = ++runId;
+  runButton.disabled = true;
+  stopButton.disabled = false;
+  addOutput(`› aon ${activeName}\n`, "service");
+  status("실행 준비 중…");
+  try {
+    if (!worker) startWorker();
+    worker.postMessage({ type: "run", id: activeRun, source, filename: activeName, packages, files: workspace });
+    armTimer();
+  } catch (error) {
+    addOutput(error.message + "\n", "err");
+    finish("실행 오류");
+  }
+}
+
+function saveFile() {
+  if (!activeName) return;
+  captureFile();
+  const url = URL.createObjectURL(new Blob([files.get(activeName).source], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = activeName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  persist();
+}
+function openProjectFile() {
+  byId("new-error").textContent = "";
+  byId("new-form").hidden = false;
+  byId("new-name").focus();
+}
+function createProjectFile(event) {
+  event.preventDefault();
+  const raw = byId("new-name").value.trim();
+  const name = raw.includes(".") ? raw : `${raw}.aon`;
+  const error = byId("new-error");
+  if (!filePattern.test(name)) { error.textContent = "파일 이름을 입력하세요. 예: main.aon"; return; }
+  if (files.has(name)) { error.textContent = "이미 있는 파일 이름이에요."; return; }
+  if (!addFile(name, "")) return;
+  byId("new-form").hidden = true;
+  byId("new-name").value = "";
+  editor ? editor.focus() : textarea.focus();
+}
+
+const restored = restore();
+if (restored) activate(restored);
+else if (!files.size) loadExample("hello");
+else renderFiles();
+addOutput("파일을 실행하면 결과가 여기에 표시돼요.\n", "service");
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.CodeMirror?.modes?.python) return;
+  editor = CodeMirror.fromTextArea(textarea, {
+    mode: { name: "python", version: 3 }, lineNumbers: true, indentUnit: 4, tabSize: 4, readOnly: !activeName,
+    indentWithTabs: false,
+    extraKeys: {
+      Tab(cm) { if (cm.somethingSelected()) cm.indentSelection("add"); else cm.replaceSelection("    "); },
+      "Ctrl-Enter": execute, "Cmd-Enter": execute, "Ctrl-S": saveFile, "Cmd-S": saveFile
+    }
+  });
+  if (activeName) files.get(activeName).doc = editor.getDoc();
+  editor.getInputField().setAttribute("aria-label", "아온 코드");
+  editor.on("change", () => { if (!changingFile) queuePersist(); });
+  editor.on("cursorActivity", editPosition);
+});
+
+for (const control of document.querySelectorAll("[data-panel]")) control.addEventListener("click", () => showPanel(control.dataset.panel));
+for (const control of document.querySelectorAll("[data-example]")) control.addEventListener("click", () => loadExample(control.dataset.example));
+byId("compatibility").addEventListener("click", () => {
+  if (addFile("compatibility.aon", byId("aon-compatibility").textContent.trim() + "\n")) execute();
+});
+byId("new-file").addEventListener("click", openProjectFile);
+byId("new-form").addEventListener("submit", createProjectFile);
+byId("open").addEventListener("click", () => byId("file").click());
+byId("file").addEventListener("change", async ({ target }) => {
+  const selected = [...target.files];
+  target.value = "";
+  for (const file of selected) {
+    if (!filePattern.test(file.name) || file.size > 800_000) { status("800KB 이하의 .aon 또는 .py 파일을 선택하세요."); continue; }
+    if (files.has(file.name)) { activate(file.name); status("같은 이름의 프로젝트 파일을 열었어요."); continue; }
+    try { addFile(file.name, await file.text()); }
+    catch { status("파일을 열 수 없어요."); }
+  }
+});
+packageInput.addEventListener("input", queuePersist);
+textarea.addEventListener("input", queuePersist);
+textarea.addEventListener("keydown", event => {
+  if (!event.ctrlKey && !event.metaKey) return;
+  if (event.key === "Enter") { event.preventDefault(); execute(); }
+  else if (event.key.toLowerCase() === "s") { event.preventDefault(); saveFile(); }
+});
+byId("save").addEventListener("click", saveFile);
+runButton.addEventListener("click", execute);
+stopButton.addEventListener("click", () => stop());
+byId("clear").addEventListener("click", () => { consoleView.textContent = ""; });
+byId("terminal-form").addEventListener("submit", event => { event.preventDefault(); submitInput(false); });
+byId("send-eof").addEventListener("click", () => submitInput(true));
+terminalInput.addEventListener("keydown", event => {
+  if (event.ctrlKey && event.key.toLowerCase() === "d") { event.preventDefault(); submitInput(true); }
+});
+window.addEventListener("pagehide", persist);
+</script>
+</body>
+</html>
